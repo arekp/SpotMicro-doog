@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Obsługa płytki jest w pakiecie ROS 2, ale sama nie wymaga ROS 2.
 sys.path.insert(0, str(ROOT / "ros2_ws/src/spotmicro_servo"))
-from spotmicro_servo.pca9685 import PCA9685, PWM_HZ, SETTLE_S, open_bus  # noqa: E402
+from spotmicro_servo.pca9685 import PCA9685, PWM_HZ, open_bus  # noqa: E402
 
 LOWEST_US, HIGHEST_US = 600, 2400
 STEP_US = 10
@@ -48,9 +48,6 @@ HELP = """
 
 class DryRunBoard:
     def set_pulse_us(self, channel, pulse_us):
-        pass
-
-    def idle(self, channel):
         pass
 
     def all_off(self):
@@ -92,8 +89,6 @@ class Jog:
         if self.sent_us != self.pulse_us:
             return "Nie trzymam: najpierw spacja, żeby sprawdzić tę pozycję."
         try:
-            self.board.idle(self.channel)
-            time.sleep(SETTLE_S)
             self.board.set_pulse_us(self.channel, self.pulse_us)
         except BaseException:
             self.stop()
@@ -115,10 +110,6 @@ class Jog:
     def burst(self):
         self.sent_us = self.pulse_us
         try:
-            # Start od impulsu, którego serwo nie rozpoznaje, żeby pierwszy
-            # prawdziwy impuls nie był ucięty.
-            self.board.idle(self.channel)
-            time.sleep(SETTLE_S)
             self.board.set_pulse_us(self.channel, self.pulse_us)
             time.sleep(self.count / PWM_HZ)
         finally:

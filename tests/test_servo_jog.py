@@ -22,9 +22,6 @@ class FakeBoard:
     def set_pulse_us(self, channel, pulse_us):
         self.log.append((channel, pulse_us))
 
-    def idle(self, channel):
-        self.log.append((channel, "idle"))
-
     def all_off(self):
         self.log.append("off")
 
@@ -49,7 +46,7 @@ class JogTest(unittest.TestCase):
         self.press("ddd5ac[]r?")
         self.assertEqual(self.board.log, [])
         self.press(" ")
-        self.assertEqual(self.board.log, [(2, "idle"), (2, 1520), "off"])
+        self.assertEqual(self.board.log, [(2, 1520), "off"])
         self.assertAlmostEqual(self.sleep.call_args_list[-1].args[0], 0.1)
 
     def test_signal_is_switched_off_after_an_error(self):
@@ -81,7 +78,7 @@ class JogTest(unittest.TestCase):
         self.board.log.clear()
         self.press("hdda")
         self.assertEqual(self.board.log, [
-            (2, "idle"), (2, 1500), (2, 1510), (2, 1520), (2, 1510)])
+            (2, 1500), (2, 1510), (2, 1520), (2, 1510)])
         self.press("]")
         self.assertIn("1510", self.press("d"))
         self.assertEqual(self.board.log[-1], (2, 1510))

@@ -98,8 +98,8 @@ Serwo nie mówi, gdzie stoi, a po sygnale jedzie do zadanej pozycji z pełną pr
 ustawione na środek przy składaniu, więc nawet impuls 1500 us może pchać staw w ogranicznik. Program
 `tools/servo_jog.py` wysyła dlatego tylko 1-5 impulsów i wyłącza sygnał.
 
-**To nie zastępuje wyłącznika zasilania.** W pierwszej próbie kolano po dwóch takich seriach podniosło się o ok. 120 stopni,
-a potem opadło. Krótki sygnał nie gwarantuje więc małego ruchu.
+**To nie zastępuje wyłącznika zasilania.** W pierwszych próbach kolano podnosiło się nawet o ok. 120 stopni.
+Krótki sygnał nie gwarantuje więc małego ruchu.
 
 ### Przygotowanie
 
