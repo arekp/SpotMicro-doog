@@ -158,6 +158,8 @@ python3 tools/servo_jog.py --channel 2 --yaml front_right_knee
 
 Wklej fragment do `servos.yaml` i dopisz nazwę stawu do `joint_names`.
 
+Kopia zapisanej kalibracji naszego psa jest w `calibration/servos.json`. Gotowe są tylko stawy wymienione w `servos.yaml`.
+
 Pomysł na kalibrację w dwóch pozycjach pochodzi z [projektu mike4192/spotMicro](https://github.com/mike4192/spotMicro/blob/master/docs/servo_calibration.md).
 
 Testy programu bez sprzętu: `python3 -m unittest discover tests`

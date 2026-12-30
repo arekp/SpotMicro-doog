@@ -53,11 +53,11 @@ Terminal 2:
 
 ```bash
 ros2 service call /enable_servos std_srvs/srv/SetBool "{data: true}"
-ros2 topic pub --once /joint_commands sensor_msgs/msg/JointState "{name: [test_servo], position: [0.2]}"
+ros2 topic pub --once /joint_commands sensor_msgs/msg/JointState "{name: [front_right_knee], position: [0.9]}"
 ros2 topic echo --once /joint_states sensor_msgs/msg/JointState
 ```
 
-W `position` powinno być około 0.2. To kąt w radianach, czyli mniej więcej 11 stopni.
+W `position` powinno być około 0.9. To kąt w radianach, czyli mniej więcej 52 stopnie zgięcia kolana.
 
 ## Próba z prawdziwym serwem
 

@@ -82,11 +82,16 @@ def test_servos_start_one_at_a_time():
 
 
 def test_uncalibrated_servo_does_not_move_on_hardware():
-    node = make_node(dry_run=False)
+    node = make_node(
+        dry_run=False, joint_names=['ready', 'new'], ready__calibrated=True, new__channel=1)
     enable(node)
-    command(node, ('test_servo', 0.1))
+    command(node, ('new', 0.1))
+    command(node, ('ready', 0.1), ('new', 0.1))
     node.on_timer()
     assert node.driver.pulses == []
+    command(node, ('ready', 0.1))
+    node.on_timer()
+    assert node.driver.pulses == [(0, 1500.0)]
     node.destroy_node()
 
 
