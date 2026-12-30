@@ -168,7 +168,7 @@ Testy programu bez sprzętu: `python3 -m unittest discover tests`
 
 - [spotmicro_servo](ros2_ws/src/spotmicro_servo/README.md): sterownik serw na PCA9685, z wyjaśnieniem podstaw ROS 2
 - [spotmicro_kinematics](ros2_ws/src/spotmicro_kinematics/README.md): obliczanie kątów nogi z położenia stopy
-- [spotmicro_motion](ros2_ws/src/spotmicro_motion/README.md): ruchy nogi, na początek stopa góra-dół
+- [spotmicro_motion](ros2_ws/src/spotmicro_motion/README.md): ruchy nogi: stopa góra-dół i krok w powietrzu
 
 # Przydatne linki do nauki 
 - Odczyt czujnika ultradźwiękowego na Raspberry Pi przy użyciu ROS2, wyświetlanie danych w oknie GUI [https://samueladesola.medium.com/read-ultrasonic-sensor-on-raspberry-pi-using-ros2-display-the-data-on-a-qt-gui-window-48099271720c](https://samueladesola.medium.com/read-ultrasonic-sensor-on-raspberry-pi-using-ros2-display-the-data-on-a-qt-gui-window-48099271720c)

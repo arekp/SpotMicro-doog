@@ -17,6 +17,9 @@ setup(
     description='Ruchy nogi SpotMicro',
     license='TODO: wybierz licencję',
     entry_points={
-        'console_scripts': ['foot_updown = spotmicro_motion.foot_updown:main'],
+        'console_scripts': [
+            'foot_updown = spotmicro_motion.foot_updown:main',
+            'air_step = spotmicro_motion.air_step:main',
+        ],
     },
 )

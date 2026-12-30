@@ -1,6 +1,9 @@
 # spotmicro_motion
 
-Ruchy psa. Na razie jeden: stopa powoli idzie do góry i wraca na dół.
+Powolne ruchy jednej nogi, gdy pies stoi na stojaku:
+
+- `foot_updown`: stopa idzie do góry i wraca na dół.
+- `air_step`: jeden krok w powietrzu, czyli stopa w górę, do przodu, w dół i z powrotem.
 
 ## Jak to działa
 
@@ -60,3 +63,28 @@ ros2 service call /enable_servos std_srvs/srv/SetBool "{data: false}"
 ```
 
 Potem wyłącz 6 V i zatrzymaj węzeł serw przez Ctrl+C.
+
+## Krok w powietrzu
+
+Dopiero gdy `foot_updown` prowadzi stopę prosto w górę i w dół. Uruchamia się tak samo, najpierw na sucho, a potem z `dry_run:=false` w terminalu 1:
+
+```bash
+ros2 run spotmicro_motion air_step --cycles 1
+```
+
+Krok ma dwie fazy po 5 sekund:
+
+1. **Przeniesienie.** Stopa zaczyna 15 mm za osią biodra, idzie łukiem 20 mm w górę i kończy 15 mm przed osią.
+2. **Podparcie.** Stopa wraca do tyłu po prostej, cały czas 205 mm pod biodrem. Na podłodze właśnie ta część przesuwałaby psa do przodu.
+
+| Chwila | Stopa | Udo | Kolano |
+| --- | --- | --- | --- |
+| 0 s | 15 mm z tyłu, na dole | 41 stopni do tyłu | 66 stopni |
+| 2,5 s | pod biodrem, 20 mm wyżej | 46 stopni do tyłu | 82 stopnie |
+| 5 s | 15 mm z przodu, na dole | 33 stopnie do tyłu | 66 stopni |
+| 7,5 s | pod biodrem, na dole | 37 stopni do tyłu | 67 stopni |
+| 10 s | 15 mm z tyłu, na dole | 41 stopni do tyłu | 66 stopni |
+
+Pod osią biodra zostaw 26 cm wolnego miejsca, a z przodu i z tyłu nogi po 25 cm, bo pierwsze ruchy stawów są szybkie i nie idą po ścieżce kroku. Stopa kończy z tyłu, a noga trzyma tę pozycję, dopóki nie wyłączysz serw.
+
+Większy krok: `--length`, wyższe podniesienie: `--lift`, w milimetrach. Program sam odmówi, jeśli noga tego nie sięgnie albo ruch byłby za szybki.
