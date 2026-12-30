@@ -4,3 +4,6 @@ ros2_ws/build/
 ros2_ws/install/
 ros2_ws/log/
 servo_calibration.json*
+
+# zdjęcia z kamery zostają na komputerze
+tools/kamera/*.jpg

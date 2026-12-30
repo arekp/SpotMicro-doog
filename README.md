@@ -158,6 +158,8 @@ python3 tools/servo_jog.py --channel 2 --yaml front_right_knee
 
 Wklej fragment do `servos.yaml` i dopisz nazwę stawu do `joint_names`.
 
+Pełna instrukcja kalibracji jednej nogi: [docs/instrukcja-kalibracji-nogi.md](docs/instrukcja-kalibracji-nogi.md). Jak to wyszło u nas, ze zdjęciami: [docs/raport-prawa-przednia-noga.md](docs/raport-prawa-przednia-noga.md).
+
 Plan dla trzech pozostałych nóg, z kanałami i zasadami zasilania: [docs/kalibracja-pozostalych-nog.md](docs/kalibracja-pozostalych-nog.md). Pomiar z przerwami na zdjęcia robi `tools/leg_sweep.py`, opisany w tym samym planie.
 
 Kopia zapisanej kalibracji naszego psa jest w `calibration/servos.json`. Gotowe są tylko stawy wymienione w `servos.yaml`.
