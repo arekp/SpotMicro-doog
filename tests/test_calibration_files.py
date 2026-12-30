@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import servo_jog
 
-JOINTS = {"2": "front_right_knee"}
+JOINTS = {"1": "front_right_thigh", "2": "front_right_knee"}
 
 
 class CalibrationFilesTest(unittest.TestCase):
