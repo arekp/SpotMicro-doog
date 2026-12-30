@@ -98,6 +98,9 @@ def fit_poses(poses):
 def describe_fit(poses):
     fit = fit_poses(poses)
     if fit is None:
+        if len(poses) > 1 and len(set(poses.values())) == 1:
+            return ("Różne kąty mają ten sam impuls, więc jeden zapis jest zły. "
+                    "Ustaw właściwą pozycję i zapisz kąt jeszcze raz.")
         return f"Do obliczeń trzeba dwóch kątów odległych o co najmniej {MIN_POSE_SPREAD_DEG} stopni."
     zero_us, slope, error = fit
     text = f"0 stopni = {zero_us:.0f} us, {abs(slope):.1f} us na stopień, błąd do {error:.0f} us."

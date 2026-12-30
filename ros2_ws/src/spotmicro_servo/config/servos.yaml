@@ -12,9 +12,18 @@ servo_node:
   ros__parameters:
     i2c_bus: 1
     i2c_address: 0x40
-    max_speed_rad_s: 0.5      # ok. 30 stopni na sekundę
 
-    joint_names: [front_right_thigh, front_right_knee]
+    joint_names: [front_right_hip, front_right_thigh, front_right_knee]
+
+    front_right_hip:
+      channel: 0
+      center_us: 1400.0
+      min_us: 1390.0
+      max_us: 1870.0
+      direction: 1
+      us_per_rad: 699.5
+      center_angle_rad: 0.0000
+      calibrated: true
 
     front_right_thigh:
       channel: 1

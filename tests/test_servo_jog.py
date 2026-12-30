@@ -128,6 +128,7 @@ class JogTest(unittest.TestCase):
 
     def test_incomplete_or_close_poses_are_not_calibrated(self):
         self.assertIsNone(servo_jog.fit_poses({"0": 1500, "20": 1700}))
+        self.assertIn("ten sam impuls", servo_jog.describe_fit({"0": 1500, "90": 1500}))
         self.assertIn("calibrated: false", servo_jog.to_yaml(
             2, {"poses": {"30": 1300, "90": 2000}}, "knee"))
 

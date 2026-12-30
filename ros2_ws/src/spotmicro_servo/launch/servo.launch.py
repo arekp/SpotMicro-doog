@@ -15,6 +15,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'dry_run', default_value='true',
             description='true: bez sprzętu, false: sygnał trafia do PCA9685'),
+        DeclareLaunchArgument(
+            'max_speed', default_value='0.5',
+            description='największa prędkość zadawanych ruchów w rad/s'),
         Node(
             package='spotmicro_servo',
             executable='servo_node',
@@ -22,6 +25,8 @@ def generate_launch_description():
             output='screen',
             parameters=[config, {
                 'dry_run': ParameterValue(LaunchConfiguration('dry_run'), value_type=bool),
+                'max_speed_rad_s': ParameterValue(
+                    LaunchConfiguration('max_speed'), value_type=float),
             }],
         ),
     ])

@@ -105,6 +105,30 @@ def test_moves_slowly_and_stops_at_limit(node):
     assert max(b - a for a, b in zip(pulses, pulses[1:])) <= 0.01 * 636.6 + 1e-6
 
 
+def test_every_commanded_move_is_slow_after_the_start():
+    node = make_node(
+        max_speed_rad_s=0.25, joint_names=['a', 'b'], b__channel=1, b__us_per_rad=700.0,
+        b__direction=-1)
+    enable(node)
+    command(node, ('a', 0.0), ('b', 0.0))
+    for _ in range(100):
+        node.on_timer()
+    node.driver.pulses.clear()
+    command(node, ('a', 0.2), ('b', 0.2))
+    for _ in range(30):
+        node.on_timer()
+    command(node, ('a', -0.2), ('b', -0.2))
+    for _ in range(200):
+        node.on_timer()
+    for channel, us_per_rad in ((0, 636.6), (1, 700.0)):
+        pulses = [1500.0] + [us for c, us in node.driver.pulses if c == channel]
+        steps = [abs(b - a) for a, b in zip(pulses, pulses[1:])]
+        assert max(steps) <= 0.25 / 50 * us_per_rad + 1e-6
+        assert max(steps) > 0
+    assert node.joints['a'].angle_rad == pytest.approx(-0.2)
+    node.destroy_node()
+
+
 @pytest.mark.parametrize('pairs', [
     [('test_servo', math.nan)],
     [('test_servo', 0.1), ('nieznane', 0.1)],
