@@ -76,7 +76,7 @@ schemat polaczen: https://gitlab.com/public-open-source/spotmicroai/electronics
 Filmy: https://www.youtube.com/playlist?list=PLp5v7U2tXHs3BYfe93GZwuUZLGsisapic
 
 
-## Test jednego serwa (MG996R)
+## Pierwszy ruch serw MG996R w złożonej nodze
 
 Połączenia sterownika PCA9685, wykonywane przy wyłączonym zasilaniu:
 
@@ -89,17 +89,52 @@ Połączenia sterownika PCA9685, wykonywane przy wyłączonym zasilaniu:
 | zielony zacisk V+ | plus osobnego zasilacza 5-6 V, min. 3 A |
 | zielony zacisk GND | minus tego samego zasilacza |
 
-Serwo wpinamy w kanał 0: brązowy przewód do GND, czerwony do V+, pomarańczowy do PWM.
+Przewody serwa: brązowy do GND, czerwony do V+, pomarańczowy do PWM.
 Nie łączymy V+ z pinami Raspberry Pi. Zasilacz 3 A wystarcza na test jednego serwa, nie na całego psa.
 
-**Uwaga:** po starcie serwo od razu skacze na środek z pełną prędkością. Do pierwszego testu użyj serwa
-odłączonego od nogi albo zdejmij orczyk.
+### Dlaczego tak ostrożnie
+
+Serwo nie mówi, gdzie stoi, a po sygnale jedzie do zadanej pozycji z pełną prędkością. Nie wiemy, czy serwa były
+ustawione na środek przy składaniu, więc nawet impuls 1500 us może pchać staw w ogranicznik. Program
+`tools/servo_jog.py` wysyła dlatego tylko 1-5 impulsów i wyłącza sygnał.
+
+**To nie zastępuje wyłącznika zasilania.** Niektóre serwa cyfrowe po jednym impulsie jadą aż do celu.
+
+### Przygotowanie
+
+1. Pies stoi na stojaku, a noga wisi swobodnie. Palce i przewody są poza zasięgiem stawów.
+2. Przy wyłączonym zasilaniu wypnij z płytki wtyczki serw, których teraz nie sprawdzasz. Nogi nie trzeba rozkręcać.
+3. Zasilacz serw ma dać się wyłączyć jednym ruchem. Jeśli ma regulację prądu, ustaw na początek ok. 1 A.
+4. Samo włączenie zasilania może lekko szarpnąć serwem.
+
+### Uruchomienie
 
 ```bash
-sudo apt install -y i2c-tools python3-smbus2
-sudo i2cdetect -y 1                              # powinno pokazać adres 40
-sudo python3 tools/servo_test.py --channel 0     # mały ruch: środek ±200 us
+sudo apt install -y python3-smbus2
+python3 tools/servo_jog.py --channel 2 --dry-run   # próba klawiszy bez płytki
+python3 tools/servo_jog.py --channel 2             # prawdziwy ruch
 ```
+
+| Klawisz | Działanie |
+| --- | --- |
+| spacja | krótki ruch w stronę ustawionego impulsu |
+| a / d | impuls o 10 us krótszy / dłuższy, bez ruchu |
+| 1-5 | liczba impulsów w serii, na początku 1 |
+| c | zapisz środek |
+| [ / ] | zapisz dolną / górną granicę |
+| r | usuń zapis tego kanału |
+| x | wyłącz wszystkie kanały |
+| q | wyłącz i zakończ |
+
+### Kolejność
+
+1. **Pierwsza spacja.** Staw powinien drgnąć o kilka stopni. Jeśli pojechał daleko albo został sztywny, **wyłącz zasilanie serw** i nie próbuj dalej.
+2. **Znajdź, gdzie staw stoi.** Zapamiętaj kierunek ruchu. Zmieniaj impuls klawiszem `a` albo `d` i naciskaj spację, aż staw zacznie ruszać się w drugą stronę. Pozycja stawu jest pomiędzy.
+3. **Jedź małymi krokami.** Zmień impuls o 10 us i naciskaj spację, aż staw przestanie się ruszać. Dopiero potem zmieniaj dalej.
+4. **Zapisz granice** wyraźnie przed miejscem, w którym części się stykają. Buczenie serwa oznacza, że pcha w przeszkodę: wyłącz zasilanie albo cofnij impuls.
+5. **Zapisz środek** w pozycji, która ma być kątem 0.
+
+Wyniki trafiają do `servo_calibration.json`. Potem przepiszemy je do ustawień węzła ROS 2.
 
 Testy programu bez sprzętu: `python3 -m unittest discover tests`
 

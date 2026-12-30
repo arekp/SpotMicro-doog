@@ -10,6 +10,7 @@ servo_node:
     joint_names: [test_servo]
     test_servo:
       channel: 0
+      calibrated: false       # true dopiero po znalezieniu środka i granic
       center_us: 1500.0       # impuls dla kąta 0
       min_us: 1300.0          # granice, których węzeł nigdy nie przekroczy
       max_us: 1700.0

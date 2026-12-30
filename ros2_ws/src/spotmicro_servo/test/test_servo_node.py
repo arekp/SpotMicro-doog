@@ -2,6 +2,7 @@ import math
 
 import pytest
 import rclpy
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_srvs.srv import SetBool
 
@@ -24,13 +25,24 @@ class FakeDriver:
         self.off_count += 1
 
 
+def make_node(**params):
+    return ServoNode(
+        driver=FakeDriver(),
+        parameter_overrides=[Parameter(k.replace('__', '.'), value=v) for k, v in params.items()])
+
+
+@pytest.fixture(autouse=True)
+def ros():
+    rclpy.init()
+    yield
+    rclpy.shutdown()
+
+
 @pytest.fixture
 def node():
-    rclpy.init()
-    node = ServoNode(driver=FakeDriver())
+    node = make_node()
     yield node
     node.destroy_node()
-    rclpy.shutdown()
 
 
 def enable(node, value=True):
@@ -42,12 +54,40 @@ def command(node, *pairs):
         name=[name for name, _ in pairs], position=[angle for _, angle in pairs]))
 
 
-def test_no_signal_until_enabled(node):
+def test_no_signal_until_enabled_and_commanded(node):
     command(node, ('test_servo', 0.2))
     node.on_timer()
-    assert node.driver.pulses == []
     assert enable(node).success
+    node.on_timer()
+    assert node.driver.pulses == []
+    command(node, ('test_servo', 0.2))
+    node.on_timer()
     assert node.driver.pulses == [(0, 1500.0)]
+
+
+def test_servos_start_one_at_a_time():
+    node = make_node(joint_names=['a', 'b', 'c'], b__channel=1, c__channel=2)
+    enable(node)
+    command(node, ('a', 0.1), ('b', 0.1))
+    first_seen = {}
+    for tick in range(200):
+        node.driver.pulses.clear()
+        node.on_timer()
+        for channel, pulse in node.driver.pulses:
+            if channel not in first_seen:
+                first_seen[channel] = tick
+                assert pulse == 1500.0
+    assert first_seen == {0: 0, 1: 50}
+    node.destroy_node()
+
+
+def test_uncalibrated_servo_does_not_move_on_hardware():
+    node = make_node(dry_run=False)
+    enable(node)
+    command(node, ('test_servo', 0.1))
+    node.on_timer()
+    assert node.driver.pulses == []
+    node.destroy_node()
 
 
 def test_moves_slowly_and_stops_at_limit(node):
@@ -75,6 +115,7 @@ def test_disable_and_i2c_error_switch_signal_off(node):
     assert enable(node, False).success
     assert (node.enabled, node.driver.off_count) == (False, 1)
     enable(node)
+    command(node, ('test_servo', 0.1))
     node.driver.fail = True
     node.on_timer()
     assert (node.enabled, node.driver.off_count) == (False, 2)

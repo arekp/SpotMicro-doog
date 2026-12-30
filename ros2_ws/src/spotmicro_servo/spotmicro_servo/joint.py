@@ -12,6 +12,7 @@ class Joint:
     max_us: float
     direction: int
     us_per_rad: float
+    calibrated: bool = False
 
     def __post_init__(self):
         if not 0 <= self.channel <= 15:
@@ -26,7 +27,8 @@ class Joint:
         self.reset()
 
     def reset(self):
-        """Wraca do środka. Kąt 0 oznacza impuls center_us."""
+        """Wraca do środka, bez sygnału. Kąt 0 oznacza impuls center_us."""
+        self.active = False
         self.pulse_us = self.center_us
         self.target_us = self.center_us
 

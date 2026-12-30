@@ -9,6 +9,7 @@ import types
 class SMBus:
     def __init__(self, bus):
         self.log = open(os.environ['FAKE_BUS_LOG'], 'a', buffering=1)
+        self.fd = self.log.fileno()
 
     def write_byte_data(self, address, register, value):
         time.sleep(0.2)  # wolne wyłączanie, żeby kolejne sygnały trafiły w jego środek

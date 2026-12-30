@@ -21,12 +21,14 @@ Pierwszy pakiet ROS 2 naszego psa. Zamienia kąty stawów na sygnały dla serw M
 ## Zabezpieczenia
 
 - Domyślnie działa tryb na sucho (`dry_run`): węzeł nic nie wysyła do płytki.
-- Po starcie serwa są wyłączone, dopóki nie wywołasz `/enable_servos`.
+- Po starcie serwa są wyłączone, dopóki nie wywołasz `/enable_servos`. Samo wywołanie też nic nie rusza.
+- Serwo dostaje sygnał dopiero po pierwszym poleceniu dla niego. Kolejne serwa włączają się po jednym, co sekundę.
+- Ze sprzętem węzeł nie rusza serwem, które ma `calibrated: false`.
 - Ruch jest powolny (`max_speed_rad_s`), a kąt nigdy nie przekracza `min_us` i `max_us`.
 - Węzeł wyłącza sygnał po Ctrl+C, wyłączeniu usługą, zerwaniu połączenia SSH, błędzie I2C i wtedy, gdy zniknie program, który go uruchomił (`ros2 launch` albo `ros2 run`).
 - Tego zabezpieczenia nie ma, gdy węzeł zostanie zabity przez `kill -9` albo Pi się zawiesi. Płytka sama powtarza wtedy ostatni sygnał, więc **odłącz zasilanie serw**. To samo zrób, gdy płytka nie odpowiada.
 
-**Uwaga:** w chwili włączenia serwo skacze na środek z pełną prędkością, bo węzeł nie wie, gdzie ono stoi. Ograniczenie prędkości działa dopiero później. Bez sygnału serwo przestaje trzymać pozycję, więc stojący pies opadnie.
+**Uwaga:** po pierwszym poleceniu serwo skacze na zapisany środek z pełną prędkością, bo węzeł nie wie, gdzie ono stoi. Ograniczenie prędkości działa dopiero później. Bez sygnału serwo przestaje trzymać pozycję, więc stojący pies opadnie.
 
 ## Budowanie
 
@@ -52,14 +54,14 @@ Terminal 2:
 ```bash
 ros2 service call /enable_servos std_srvs/srv/SetBool "{data: true}"
 ros2 topic pub --once /joint_commands sensor_msgs/msg/JointState "{name: [test_servo], position: [0.2]}"
-ros2 topic echo --once /joint_states
+ros2 topic echo --once /joint_states sensor_msgs/msg/JointState
 ```
 
 W `position` powinno być około 0.2. To kąt w radianach, czyli mniej więcej 11 stopni.
 
 ## Próba z prawdziwym serwem
 
-Podłącz jedno serwo zdjęte z nogi według [tabeli połączeń](../../../README.md#test-jednego-serwa-mg996r). Potem uruchom węzeł ze sprzętem i użyj tych samych poleceń co wyżej:
+Najpierw znajdź środek i granice programem [servo_jog.py](../../../README.md#pierwszy-ruch-serw-mg996r-w-złożonej-nodze). Wpisz je do `config/servos.yaml` i ustaw `calibrated: true`. Potem uruchom węzeł ze sprzętem i użyj tych samych poleceń co wyżej:
 
 ```bash
 ros2 launch spotmicro_servo servo.launch.py dry_run:=false

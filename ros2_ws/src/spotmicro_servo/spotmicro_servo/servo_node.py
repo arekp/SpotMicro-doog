@@ -12,15 +12,18 @@ from sensor_msgs.msg import JointState
 from std_srvs.srv import SetBool
 
 from spotmicro_servo.joint import Joint
-from spotmicro_servo.pca9685 import PCA9685, DryRunDriver
+from spotmicro_servo.pca9685 import PCA9685, DryRunDriver, open_bus
 
 RATE_HZ = 50  # tyle samo, ile impulsów na sekundę dostaje serwo
+START_INTERVAL_S = 1.0  # odstęp między włączaniem kolejnych serw
 
 
 class ServoNode(Node):
     def __init__(self, driver=None, **kwargs):
         super().__init__('servo_node', **kwargs)
         self.enabled = False
+        self.waiting = []  # serwa, które czekają na włączenie sygnału
+        self.ticks_to_start = 0
 
         self.max_speed = self.declare_parameter('max_speed_rad_s', 0.5).value
         if not self.max_speed > 0:
@@ -38,10 +41,10 @@ class ServoNode(Node):
         if driver is None and dry_run:
             driver = DryRunDriver()
         elif driver is None:
-            from smbus2 import SMBus
-            self.bus = SMBus(bus_number)
+            self.bus = open_bus(bus_number)
             driver = PCA9685(self.bus, address)
         self.driver = driver
+        self.dry_run = dry_run
 
         self.state_pub = self.create_publisher(JointState, 'joint_states', 10)
         self.create_subscription(JointState, 'joint_commands', self.on_command, 10)
@@ -64,6 +67,7 @@ class ServoNode(Node):
             max_us=param('max_us', 1700.0),
             direction=param('direction', 1),
             us_per_rad=param('us_per_rad', 636.6),
+            calibrated=param('calibrated', False),
         )
 
     def on_command(self, msg):
@@ -82,7 +86,14 @@ class ServoNode(Node):
         if not all(math.isfinite(angle) for angle in msg.position):
             self.get_logger().error('Pomijam polecenie: kąt nie jest liczbą')
             return
+        uncalibrated = [name for name in msg.name if not self.joints[name].calibrated]
+        if uncalibrated and not self.dry_run:
+            self.get_logger().error(
+                f'Pomijam polecenie: serwa bez kalibracji {uncalibrated}')
+            return
         for name, angle in zip(msg.name, msg.position):
+            if not self.joints[name].active and name not in self.waiting:
+                self.waiting.append(name)
             if not self.joints[name].set_target(angle):
                 self.get_logger().warning(
                     f'{name}: kąt {angle:.2f} rad poza zakresem, przycinam do granicy')
@@ -91,14 +102,15 @@ class ServoNode(Node):
         if request.data and not self.enabled:
             for joint in self.joints.values():
                 joint.reset()
+            self.waiting.clear()
+            self.ticks_to_start = 0
             self.enabled = True
-            response.success = self._send_pulses()
+            response.success = True
             response.message = (
-                'Serwa włączone, ustawiają się na środku' if response.success
-                else 'Błąd I2C, serwa wyłączone')
+                'Serwa gotowe. Każde ustawi się na środku po swoim pierwszym poleceniu')
         elif request.data:
             response.success = True
-            response.message = 'Serwa były już włączone'
+            response.message = 'Serwa były już gotowe'
         else:
             response.success = self.disable()
             response.message = (
@@ -110,19 +122,29 @@ class ServoNode(Node):
     def on_timer(self):
         if not self.enabled:
             return
-        for joint in self.joints.values():
-            joint.step(self.max_speed / RATE_HZ)
-        if not self._send_pulses():
+        # Serwa włączamy po kolei: każde skacze na środek i pobiera wtedy duży prąd.
+        self.ticks_to_start = max(0, self.ticks_to_start - 1)
+        if self.waiting and self.ticks_to_start == 0:
+            self.joints[self.waiting.pop(0)].active = True
+            self.ticks_to_start = round(START_INTERVAL_S * RATE_HZ)
+        else:
+            for joint in self._active_joints():
+                joint.step(self.max_speed / RATE_HZ)
+        active = self._active_joints()
+        if not active or not self._send_pulses():
             return
         state = JointState()
         state.header.stamp = self.get_clock().now().to_msg()
-        state.name = list(self.joints)
-        state.position = [joint.angle_rad for joint in self.joints.values()]
+        state.name = [joint.name for joint in active]
+        state.position = [joint.angle_rad for joint in active]
         self.state_pub.publish(state)
+
+    def _active_joints(self):
+        return [joint for joint in self.joints.values() if joint.active]
 
     def _send_pulses(self):
         try:
-            for joint in self.joints.values():
+            for joint in self._active_joints():
                 self.driver.set_pulse_us(joint.channel, joint.pulse_us)
         except OSError as error:
             self.get_logger().error(f'Błąd I2C: {error}. Wyłączam serwa.')
