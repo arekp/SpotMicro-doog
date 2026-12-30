@@ -12,7 +12,7 @@ Obliczenie w drugą stronę, z kątów do położenia stopy, to **kinematyka pro
 
 ## Wymiary
 
-Są w [leg_geometry.yaml](config/leg_geometry.yaml): udo 110 mm i goleń 135 mm (zmierzone). Przesunięcie nogi od osi biodra, 55 mm, to na razie **założenie** z innego projektu. Wpływa na ruchy na boki, a nie na samo podnoszenie i kroki do przodu przy pionowej nodze.
+Są w [leg_geometry.yaml](config/leg_geometry.yaml): udo 110 mm i goleń 135 mm (zmierzone). Przesunięcie nogi od osi biodra na bok to ok. 35 mm, ale to pomiar **przybliżony**. Wpływa na ruchy na boki, a nie na samo podnoszenie i kroki do przodu przy pionowej nodze.
 
 ## Co wychodzi dla naszej nogi
 

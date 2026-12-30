@@ -1,4 +1,4 @@
 # Wymiary nogi w metrach, od osi do osi.
 thigh_m: 0.110       # oś biodra - oś kolana, zmierzył Arek 2026-12-30
 shin_m: 0.135        # oś kolana - koniec stopy, zmierzył Arek 2026-12-30
-hip_offset_m: 0.055  # ZAŁOŻENIE z projektu mike4192/spotMicro, do zmierzenia
+hip_offset_m: 0.035  # oś biodra - środek nogi patrząc z przodu, ok. 35 mm, Arek 2026-12-30, pomiar przybliżony
