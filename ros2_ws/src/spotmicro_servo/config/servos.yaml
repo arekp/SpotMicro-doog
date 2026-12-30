@@ -1,0 +1,46 @@
+# Ustawienia serw. Nowy staw dopisz do joint_names i wklej jego fragment
+# z polecenia: python3 tools/servo_jog.py --channel N --yaml NAZWA
+# Liczby ułamkowe pisz z kropką: 1500.0, nie 1500, inaczej węzeł nie wystartuje.
+#
+# center_us         pozycja, w której serwo zaczyna pracę
+# min_us, max_us    granice, których węzeł nigdy nie przekroczy
+# direction         1 albo -1, kierunek ruchu
+# us_per_rad        o ile us zmienia się impuls na radian
+# center_angle_rad  kąt stawu przy center_us
+# calibrated        bez true węzeł nie rusza prawdziwym serwem
+servo_node:
+  ros__parameters:
+    i2c_bus: 1
+    i2c_address: 0x40
+
+    joint_names: [front_right_hip, front_right_thigh, front_right_knee]
+
+    front_right_hip:
+      channel: 0
+      center_us: 1400.0
+      min_us: 1390.0
+      max_us: 1870.0
+      direction: 1
+      us_per_rad: 699.5
+      center_angle_rad: 0.0000
+      calibrated: true
+
+    front_right_thigh:
+      channel: 1
+      center_us: 950.0
+      min_us: 730.0
+      max_us: 1550.0
+      direction: 1
+      us_per_rad: 701.4
+      center_angle_rad: -0.6986
+      calibrated: true
+
+    front_right_knee:
+      channel: 2
+      center_us: 1800.0
+      min_us: 1350.0
+      max_us: 2300.0
+      direction: 1
+      us_per_rad: 658.6
+      center_angle_rad: 0.7592
+      calibrated: true
