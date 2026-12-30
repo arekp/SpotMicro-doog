@@ -132,14 +132,45 @@ Pomiar trzema zdjęciami z kropkami (1350, 1800 i 2300 us) zrób razem z PT, bo 
 - Do stania celujemy w dwa obwody 6 V po co najmniej 15 A pracy ciągłej, przód i tył osobno. To zapas policzony z karty, a nie pomiar.
 - Takiego prądu nie prowadzimy przez płytkę PCA9685. Plus i minus serw idą z rozdzielacza, a z płytki tylko sygnał i wspólna masa.
 
-## 6. Propozycja zmiany programu, jeszcze niezbudowana
+## 6. Program `leg_sweep.py`
 
-Teraz trzymanie kończy się po 10 sekundach. Jeśli liczenie kąta ze zdjęcia trwa dłużej, noga opada i trzeba zaczynać od nowa. Dochodzi osobne uruchamianie dla każdego kanału.
+`servo_jog.py` trzyma nogę 10 sekund, a to za krótko na zdjęcie i odczyt kąta. `leg_sweep.py` prowadzi jeden staw przez listę impulsów, przy każdym czeka na zdjęcie do 60 sekund, a kąty zapisuje się na końcu. `servo_jog.py` zostaje jako zapas.
 
-Propozycja: mały program `tools/leg_sweep.py`, który korzysta z obecnego `servo_jog.py`.
+Program sprawdzono tylko bez sprzętu.
 
-- Prowadzi jeden staw przez podaną listę impulsów i przy każdym zatrzymuje się na zdjęcie. Kąty wpisuje się na końcu, wszystkie naraz.
-- Przyjmuje nazwę stawu zamiast numeru kanału, więc trudniej ruszyć zły staw.
-- **Bez zmian zostają:** krok 10 us, przerwa 0,1 s, najpierw jeden impuls, wyłączenie po 10 sekundach bez klawisza i zatrzymanie po zerwaniu połączenia. Każdy odcinek trzeba zacząć klawiszem, a dowolny klawisz w trakcie wyłącza sygnał.
+### Jak przebiega ruch
 
-Bez tego programu procedura też działa, tylko wolniej. Pierwsza noga zajęła ok. 33 minuty samej kalibracji, z trzema osobnymi zgodami i ustawieniami. Ile zyskamy, pokaże pierwsza tylna noga.
+1. **Enter:** jeden impuls i sygnał wyłączony. Ten ruch może być szybki i daleki.
+2. **`t`:** potwierdzasz, że noga niczego nie dotknęła. Bez tego program dalej nie pójdzie.
+3. **ZDJĘCIE 1:** staw jest trzymany. Enter prowadzi go powoli do następnego przystanku.
+4. Po ostatnim przystanku sygnał się wyłącza, a noga może opaść.
+
+Do przystanków staw jedzie krokami po 10 us co 0,1 sekundy, najwyżej 1000 us na jeden Enter. Każdy klawisz podczas ruchu wyłącza sygnał. Tak samo działa każdy klawisz inny niż Enter podczas trzymania, 60 sekund bez Entera, Ctrl+C, Ctrl+Z, zerwanie SSH i błąd I2C. Nie pomoże tylko przy `kill -9` albo zawieszeniu Pi, dlatego ręka zostaje na wyłączniku.
+
+### Polecenia dla prawej tylnej nogi
+
+Na Pi, w katalogu repo. Najpierw to samo z `--dry-run`. Przez SSH potrzebne jest `ssh -t`.
+
+```bash
+# Kolano: kąt przy 1500 us i kierunek
+python3 tools/leg_sweep.py --joint rear_right_knee --pulses 1500 1550
+# Udo: kąt przy 1500 us i kierunek
+python3 tools/leg_sweep.py --joint rear_right_thigh --pulses 1500 1450
+# Biodro, w ostatniej rundzie
+python3 tools/leg_sweep.py --joint rear_right_hip --pulses 1500 1450
+```
+
+Kolejne przystanki liczymy dopiero ze zdjęcia przy 1500 us:
+
+`impuls = 1500 + kierunek x (kąt docelowy - kąt przy 1500 us) x us na stopień`
+
+Kolano ma ok. 11,5 us na stopień, a udo i biodro ok. 12,2. Cele: kolano 5 i 80 stopni, udo 0 i 50 do tyłu, biodro 0 i 35 na zewnątrz. Wartości z tabeli obowiązują tylko, jeśli próba ręką je potwierdziła.
+
+Przykład, **gdyby** kolano wyszło tak samo jak w PP (17 stopni, kierunek 1):
+
+```bash
+python3 tools/leg_sweep.py --joint rear_right_knee --pulses 1500 1360 2220
+python3 tools/leg_sweep.py --joint rear_right_knee --angles 1500=17 1360=5 2220=80 --limits 1360 1800 2220
+```
+
+Drugie polecenie niczym nie rusza. Zastępuje poprzednie kąty stawu, wypisuje stary zapis i gotowy fragment do `servos.yaml`. Odmówi, jeśli staw nie był zatrzymany przy podanym impulsie, kąty nie pasują do siebie o więcej niż 3 stopnie albo granica wychodzi poza zmierzone impulsy.
