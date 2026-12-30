@@ -100,6 +100,37 @@ class JogTest(unittest.TestCase):
             self.assertIn("bez klawisza", self.jog.check_timeout())
         self.assertEqual(self.board.log[-1], "off")
 
+    def test_two_poses_give_node_settings(self):
+        self.assertIn("Nie zapisano", self.press("0"))
+        self.press(" h" + "d" * 20)
+        self.assertIn("Do obliczeń", self.press("0"))
+        self.press("a" * 99)
+        self.assertEqual(self.jog.pulse_us, 710)
+        self.assertIn("0 stopni = 1700 us, 11.0 us", self.press("9"))
+        self.press("[" + "d" * 79 + "c" + "d" * 20 + "]")
+        values = self.jog.calibration.get(2)
+        self.assertEqual(servo_jog.to_yaml(2, values, "knee").splitlines(), [
+            "    knee:", "      channel: 2", "      center_us: 1500.0",
+            "      min_us: 710.0", "      max_us: 1700.0", "      direction: -1",
+            "      us_per_rad: 630.3", "      center_angle_rad: 0.3173",
+            "      calibrated: true"])
+
+    def test_typed_angle_keeps_hold_and_stop_keys(self):
+        self.press(" hp12.5")
+        self.assertTrue(self.jog.holding)
+        self.assertIn("Zapisano 12.5", self.press("\n"))
+        self.press("p4x")
+        self.assertFalse(self.jog.holding)
+        self.assertEqual(self.board.log[-1], "off")
+        self.assertIsNone(self.jog.entry)
+        self.assertIn("nie liczba", self.press("p-\n"))
+        self.assertEqual(self.jog.calibration.get(2)["poses"], {"12.5": 1500})
+
+    def test_incomplete_or_close_poses_are_not_calibrated(self):
+        self.assertIsNone(servo_jog.fit_poses({"0": 1500, "20": 1700}))
+        self.assertIn("calibrated: false", servo_jog.to_yaml(
+            2, {"poses": {"30": 1300, "90": 2000}}, "knee"))
+
     def test_two_programs_cannot_use_the_board(self):
         from spotmicro_servo import pca9685
 
@@ -158,6 +189,8 @@ class TerminalTest(unittest.TestCase):
                     os.close(master)
                 except OSError:
                     pass
+            result = Path(str(log) + ".json")
+            self.saved = json.loads(result.read_text()) if result.exists() else {}
             return code, log.read_text().splitlines()
 
     def test_held_space_sends_one_burst(self):
@@ -188,6 +221,21 @@ class TerminalTest(unittest.TestCase):
         steps = [w for w in widths if w > 307]
         self.assertTrue(4 <= len(steps) <= 11, steps)
         self.assertEqual(lines[-1], "byte 0xfd 0x10")
+
+    def test_fast_typed_angle_is_not_lost_while_holding(self):
+        def act(master, _process):
+            os.write(master, b" ")
+            time.sleep(0.5)
+            os.write(master, b"h")
+            time.sleep(0.3)
+            os.write(master, b"p")
+            time.sleep(0.3)
+            os.write(master, b"37.5\n")
+            time.sleep(0.3)
+            os.write(master, b"q")
+
+        self.run_program(act)
+        self.assertEqual(self.saved["1"]["poses"], {"37.5": 1500})
 
     def test_signals_and_lost_terminal_leave_everything_off(self):
         def close(master, _process):

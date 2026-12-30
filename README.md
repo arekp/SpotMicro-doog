@@ -124,6 +124,8 @@ python3 tools/servo_jog.py --channel 2             # prawdziwy ruch
 | 1-5 | liczba impulsów w serii, na początku 1 |
 | c | zapisz środek |
 | [ / ] | zapisz dolną / górną granicę |
+| 0 / 9 | zapisz pozycję 0 / 90 stopni |
+| p | zapisz inny znany kąt: wpisz stopnie i naciśnij Enter |
 | r | usuń zapis tego kanału |
 | x | wyłącz wszystkie kanały |
 | q | wyłącz i zakończ |
@@ -134,9 +136,29 @@ python3 tools/servo_jog.py --channel 2             # prawdziwy ruch
 2. **Trzymaj.** Jeśli miał luz, naciśnij `h`. Noga wróci do tej samej pozycji i w niej zostanie.
 3. **Jedź małymi krokami** klawiszem `a` albo `d`. Jeden krok to ok. 1 stopień. Spacja wyłącza sygnał, noga wtedy opada.
 4. **Zapisz granice** wyraźnie przed miejscem, w którym części się stykają. Buczenie serwa oznacza, że pcha w przeszkodę: wyłącz zasilanie albo cofnij impuls.
-5. **Zapisz środek** w pozycji, która ma być kątem 0.
+5. **Zapisz środek** w wygodnej pozycji między granicami. Od niej serwo będzie zaczynać pracę.
+6. **Zapisz dwa znane kąty.** Program obliczy z nich kierunek i liczbę us na stopień.
 
-Wyniki trafiają do `servo_calibration.json`. Potem przepiszemy je do ustawień węzła ROS 2.
+### Dwa znane kąty kolana
+
+Kąt mierzymy między liniami łączącymi osie obrotu, a nie po krawędziach wydruku:
+
+- **0 stopni:** goleń jest przedłużeniem uda. Klawisz `0`.
+- **90 stopni:** goleń jest prostopadła do uda. Klawisz `9`.
+- Jeśli któraś pozycja jest poza zasięgiem, ustaw inną, zmierz kąt i użyj `p`. Kąty muszą różnić się o co najmniej 30 stopni, a im dalej od siebie, tym lepiej.
+
+Dwa kąty **nie mówią, gdzie noga się o coś oprze**, dlatego granice zapisujemy osobno.
+Ponowny zapis tego samego kąta zastępuje poprzedni. Przy trzech i więcej kątach program podaje, jak bardzo do siebie nie pasują.
+
+Wyniki trafiają do `servo_calibration.json`. Gotowy fragment do `servos.yaml` wypisze polecenie, które niczym nie rusza:
+
+```bash
+python3 tools/servo_jog.py --channel 2 --yaml front_right_knee
+```
+
+Wklej fragment do `servos.yaml` i dopisz nazwę stawu do `joint_names`.
+
+Pomysł na kalibrację w dwóch pozycjach pochodzi z [projektu mike4192/spotMicro](https://github.com/mike4192/spotMicro/blob/master/docs/servo_calibration.md).
 
 Testy programu bez sprzętu: `python3 -m unittest discover tests`
 

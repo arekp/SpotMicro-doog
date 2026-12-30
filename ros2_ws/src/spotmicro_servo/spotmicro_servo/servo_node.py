@@ -68,6 +68,7 @@ class ServoNode(Node):
             direction=param('direction', 1),
             us_per_rad=param('us_per_rad', 636.6),
             calibrated=param('calibrated', False),
+            center_angle_rad=param('center_angle_rad', 0.0),
         )
 
     def on_command(self, msg):

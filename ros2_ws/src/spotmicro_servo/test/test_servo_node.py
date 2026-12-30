@@ -126,6 +126,11 @@ def test_direction_and_validation():
     joint.set_target(1.0)
     assert joint.step(10.0) == 1400.0
     assert joint.angle_rad == 1.0
+    joint = Joint('a', 0, 1500.0, 1000.0, 2000.0, -1, 100.0, center_angle_rad=2.0)
+    assert joint.angle_rad == 2.0
+    joint.set_target(3.0)
+    assert joint.step(10.0) == 1400.0
+    assert joint.angle_rad == 3.0
     with pytest.raises(ValueError):
         Joint('a', 16, 1500.0, 1000.0, 2000.0, 1, 100.0)
     with pytest.raises(ValueError):

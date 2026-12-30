@@ -11,7 +11,8 @@ servo_node:
     test_servo:
       channel: 0
       calibrated: false       # true dopiero po znalezieniu środka i granic
-      center_us: 1500.0       # impuls dla kąta 0
+      center_us: 1500.0       # pozycja, w której serwo zaczyna pracę
+      center_angle_rad: 0.0   # kąt stawu w tej pozycji
       min_us: 1300.0          # granice, których węzeł nigdy nie przekroczy
       max_us: 1700.0
       direction: 1            # -1 odwraca kierunek ruchu

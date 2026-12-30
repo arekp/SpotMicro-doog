@@ -13,6 +13,7 @@ class Joint:
     direction: int
     us_per_rad: float
     calibrated: bool = False
+    center_angle_rad: float = 0.0  # kąt stawu przy impulsie center_us
 
     def __post_init__(self):
         if not 0 <= self.channel <= 15:
@@ -27,14 +28,15 @@ class Joint:
         self.reset()
 
     def reset(self):
-        """Wraca do środka, bez sygnału. Kąt 0 oznacza impuls center_us."""
+        """Wraca do środka, bez sygnału."""
         self.active = False
         self.pulse_us = self.center_us
         self.target_us = self.center_us
 
     def set_target(self, angle_rad):
         """Ustawia cel. Zwraca False, gdy kąt trzeba było przyciąć do granicy."""
-        wanted = self.center_us + self.direction * angle_rad * self.us_per_rad
+        offset = angle_rad - self.center_angle_rad
+        wanted = self.center_us + self.direction * offset * self.us_per_rad
         self.target_us = min(self.max_us, max(self.min_us, wanted))
         return self.target_us == wanted
 
@@ -46,4 +48,5 @@ class Joint:
 
     @property
     def angle_rad(self):
-        return self.direction * (self.pulse_us - self.center_us) / self.us_per_rad
+        offset = self.direction * (self.pulse_us - self.center_us) / self.us_per_rad
+        return self.center_angle_rad + offset
