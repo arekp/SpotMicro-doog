@@ -4,9 +4,10 @@
 Przykład: python3 tools/servo_jog.py --channel 2
 Próba bez płytki: python3 tools/servo_jog.py --channel 2 --dry-run
 
-Spacja wysyła krótką serię impulsów i wyłącza sygnał, więc serwo analogowe
-przesuwa się tylko trochę. Niektóre serwa cyfrowe po jednym impulsie jadą do
-końca, dlatego wyłącznik zasilania serw musi być zawsze pod ręką.
+Spacja wysyła krótką serię impulsów i wyłącza sygnał. Serwo może mimo to
+przejechać całą drogę do celu, a potem puścić nogę. Klawisz h trzyma nogę
+i pozwala przesuwać ją małymi krokami. Wyłącznik zasilania serw musi być
+zawsze pod ręką.
 """
 
 import argparse
@@ -28,11 +29,14 @@ from spotmicro_servo.pca9685 import PCA9685, PWM_HZ, SETTLE_S, open_bus  # noqa:
 LOWEST_US, HIGHEST_US = 600, 2400
 STEP_US = 10
 MAX_CHANGE_US = 50  # najwięcej, o ile kolejna seria może różnić się od poprzedniej
+HOLD_S = 10  # po tylu sekundach bez klawisza trzymanie samo się wyłącza
+HOLD_STEP_S = 0.1  # najkrótszy odstęp między krokami podczas trzymania
 QUIET_S = 0.25  # tyle bez klawiszy, zanim przyjmiemy następny
 
 HELP = """
   spacja  krótki ruch w stronę ustawionego impulsu
-  a / d   impuls krótszy / dłuższy o 10 us (samo to nie rusza serwem)
+  a / d   impuls krótszy / dłuższy o 10 us (rusza serwem tylko podczas trzymania)
+  h       trzymaj nogę; spacja, x, h albo 10 s bez klawisza wyłącza trzymanie
   1-5     liczba impulsów w serii (więcej = większy ruch)
   c       zapisz środek
   [ / ]   zapisz dolną / górną granicę
@@ -78,6 +82,35 @@ class Jog:
         self.pulse_us = calibration.get(channel).get("center_us", start_us)
         self.sent_us = None
         self.count = 1
+        self.hold_until = None
+
+    @property
+    def holding(self):
+        return self.hold_until is not None
+
+    def start_hold(self):
+        if self.sent_us != self.pulse_us:
+            return "Nie trzymam: najpierw spacja, żeby sprawdzić tę pozycję."
+        try:
+            self.board.idle(self.channel)
+            time.sleep(SETTLE_S)
+            self.board.set_pulse_us(self.channel, self.pulse_us)
+        except BaseException:
+            self.stop()
+            raise
+        self.hold_until = time.monotonic() + HOLD_S
+        return f"TRZYMAM {self.pulse_us} us. a / d przesuwa od razu, spacja wyłącza."
+
+    def stop(self):
+        self.hold_until = None
+        self.board.all_off()
+        return "Sygnał wyłączony. Noga może opaść."
+
+    def check_timeout(self):
+        """Wyłącza trzymanie, gdy nikt nie naciska klawiszy."""
+        if self.holding and time.monotonic() >= self.hold_until:
+            return f"{HOLD_S} s bez klawisza. " + self.stop()
+        return None
 
     def burst(self):
         self.sent_us = self.pulse_us
@@ -101,6 +134,11 @@ class Jog:
             high = min(high, self.sent_us + MAX_CHANGE_US)
         wanted = self.pulse_us + delta
         self.pulse_us = min(high, max(low, wanted))
+        if self.holding:
+            self.board.set_pulse_us(self.channel, self.pulse_us)
+            self.sent_us = self.pulse_us
+            limit = " To zapisana albo największa granica." if self.pulse_us != wanted else ""
+            return f"TRZYMAM {self.pulse_us} us.{limit}"
         if self.pulse_us != wanted:
             return f"Impuls {self.pulse_us} us. Dalej nie można: granica albo najpierw spacja."
         return f"Impuls {self.pulse_us} us. Spacja wyśle ruch."
@@ -117,6 +155,12 @@ class Jog:
 
     def handle(self, key):
         """Wykonuje jeden klawisz i zwraca opis dla użytkownika."""
+        if self.holding:
+            if key in " hx":
+                return self.stop()
+            self.hold_until = time.monotonic() + HOLD_S
+        if key == "h":
+            return self.start_hold()
         if key == " ":
             return self.burst()
         if key == "a":
@@ -157,10 +201,24 @@ def wait_for_release():
     return None
 
 
+def wait_between_steps():
+    """Pomija powtórzone klawisze, żeby przytrzymanie a albo d było powolne."""
+    end = time.monotonic() + HOLD_STEP_S
+    while (left := end - time.monotonic()) > 0:
+        key = read_key(left)
+        if key is not None and key in " hxq":
+            return key
+    return None
+
+
 def loop(jog, should_stop):
     pending = None
     while not should_stop():
         key, pending = pending or read_key(0.1), None
+        if (message := jog.check_timeout()) is not None:
+            print(message)
+            if key != "q":
+                continue
         if key is None:
             continue
         if key == "q":
@@ -168,6 +226,8 @@ def loop(jog, should_stop):
         print(jog.handle(key))
         if key == " ":
             pending = wait_for_release()
+        elif jog.holding:
+            pending = wait_between_steps()
 
 
 def parse_args(argv=None):

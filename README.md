@@ -98,7 +98,8 @@ Serwo nie mówi, gdzie stoi, a po sygnale jedzie do zadanej pozycji z pełną pr
 ustawione na środek przy składaniu, więc nawet impuls 1500 us może pchać staw w ogranicznik. Program
 `tools/servo_jog.py` wysyła dlatego tylko 1-5 impulsów i wyłącza sygnał.
 
-**To nie zastępuje wyłącznika zasilania.** Niektóre serwa cyfrowe po jednym impulsie jadą aż do celu.
+**To nie zastępuje wyłącznika zasilania.** W pierwszej próbie kolano po dwóch takich seriach podniosło się o ok. 120 stopni,
+a potem opadło. Krótki sygnał nie gwarantuje więc małego ruchu.
 
 ### Przygotowanie
 
@@ -118,7 +119,8 @@ python3 tools/servo_jog.py --channel 2             # prawdziwy ruch
 | Klawisz | Działanie |
 | --- | --- |
 | spacja | krótki ruch w stronę ustawionego impulsu |
-| a / d | impuls o 10 us krótszy / dłuższy, bez ruchu |
+| a / d | impuls o 10 us krótszy / dłuższy; rusza serwem tylko podczas trzymania |
+| h | trzymaj nogę w sprawdzonej pozycji; spacja, x, h albo 10 s bez klawisza wyłącza |
 | 1-5 | liczba impulsów w serii, na początku 1 |
 | c | zapisz środek |
 | [ / ] | zapisz dolną / górną granicę |
@@ -128,9 +130,9 @@ python3 tools/servo_jog.py --channel 2             # prawdziwy ruch
 
 ### Kolejność
 
-1. **Pierwsza spacja.** Staw powinien drgnąć o kilka stopni. Jeśli pojechał daleko albo został sztywny, **wyłącz zasilanie serw** i nie próbuj dalej.
-2. **Znajdź, gdzie staw stoi.** Zapamiętaj kierunek ruchu. Zmieniaj impuls klawiszem `a` albo `d` i naciskaj spację, aż staw zacznie ruszać się w drugą stronę. Pozycja stawu jest pomiędzy.
-3. **Jedź małymi krokami.** Zmień impuls o 10 us i naciskaj spację, aż staw przestanie się ruszać. Dopiero potem zmieniaj dalej.
+1. **Pierwsza spacja.** Staw może przejechać daleko i zaraz opaść. Jeśli uderzył w coś albo buczy, **wyłącz zasilanie serw** i nie próbuj dalej.
+2. **Trzymaj.** Jeśli miał luz, naciśnij `h`. Noga wróci do tej samej pozycji i w niej zostanie.
+3. **Jedź małymi krokami** klawiszem `a` albo `d`. Jeden krok to ok. 1 stopień. Spacja wyłącza sygnał, noga wtedy opada.
 4. **Zapisz granice** wyraźnie przed miejscem, w którym części się stykają. Buczenie serwa oznacza, że pcha w przeszkodę: wyłącz zasilanie albo cofnij impuls.
 5. **Zapisz środek** w pozycji, która ma być kątem 0.
 

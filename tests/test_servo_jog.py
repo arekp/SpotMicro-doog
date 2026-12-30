@@ -75,6 +75,34 @@ class JogTest(unittest.TestCase):
         self.press("aaaa")
         self.assertEqual(self.jog.pulse_us, 1480)
 
+    def test_hold_needs_checked_position_and_moves_in_small_steps(self):
+        self.assertIn("Nie trzymam", self.press("h"))
+        self.press(" ")
+        self.board.log.clear()
+        self.press("hdda")
+        self.assertEqual(self.board.log, [
+            (2, "idle"), (2, 1500), (2, 1510), (2, 1520), (2, 1510)])
+        self.press("]")
+        self.assertIn("1510", self.press("d"))
+        self.assertEqual(self.board.log[-1], (2, 1510))
+
+    def test_hold_ends_with_space_x_h_or_timeout(self):
+        for key in " xh":
+            with self.subTest(key):
+                self.press(" h" + key)
+                self.assertFalse(self.jog.holding)
+                self.assertEqual(self.board.log[-1], "off")
+        with mock.patch("servo_jog.time.monotonic", return_value=100):
+            self.press(" h")
+        with mock.patch("servo_jog.time.monotonic", return_value=109):
+            self.assertIsNone(self.jog.check_timeout())
+            self.press("d")
+        with mock.patch("servo_jog.time.monotonic", return_value=118):
+            self.assertIsNone(self.jog.check_timeout())
+        with mock.patch("servo_jog.time.monotonic", return_value=119):
+            self.assertIn("bez klawisza", self.jog.check_timeout())
+        self.assertEqual(self.board.log[-1], "off")
+
     def test_two_programs_cannot_use_the_board(self):
         from spotmicro_servo import pca9685
 
@@ -145,6 +173,23 @@ class TerminalTest(unittest.TestCase):
         code, lines = self.run_program(act)
         self.assertEqual(code, 0)
         self.assertEqual(lines.count("pulse 0xa 307"), 1)
+        self.assertEqual(lines[-1], "byte 0xfd 0x10")
+
+    def test_held_key_moves_slowly_and_signal_ends_hold(self):
+        def act(master, process):
+            os.write(master, b" ")
+            time.sleep(0.5)
+            os.write(master, b"h")
+            time.sleep(0.3)
+            for _ in range(30):
+                os.write(master, b"d")
+                time.sleep(0.03)
+            process.send_signal(signal.SIGHUP)
+
+        _, lines = self.run_program(act)
+        widths = [int(line.split()[2]) for line in lines if line.startswith("pulse")]
+        steps = [w for w in widths if w > 307]
+        self.assertTrue(4 <= len(steps) <= 11, steps)
         self.assertEqual(lines[-1], "byte 0xfd 0x10")
 
     def test_signals_and_lost_terminal_leave_everything_off(self):
