@@ -1,0 +1,80 @@
+# spotmicro_servo
+
+Pierwszy pakiet ROS 2 naszego psa. Zamienia kąty stawów na sygnały dla serw MG996R podłączonych do płytki PCA9685.
+
+## Jak to działa
+
+```text
+/joint_commands  -->  servo_node  -->  I2C  -->  PCA9685  -->  serwo
+ (kąt w radianach)        |
+                          +-->  /joint_states (zadany kąt w tej chwili)
+```
+
+- **Węzeł** (node) to osobny program w ROS 2. Nasz nazywa się `servo_node` i tylko on rozmawia z płytką. Program, który później policzy chód, nie musi wiedzieć nic o I2C.
+- **Temat** (topic) to kanał z wiadomościami. Kto chce ruszyć serwem, wysyła kąt na `/joint_commands`. Używamy standardowej wiadomości `JointState`, bo rozumieją ją też narzędzia do symulacji i podglądu 3D.
+- **Usługa** (service) to pytanie z odpowiedzią. `/enable_servos` włącza albo wyłącza serwa i odpowiada, czy się udało.
+- **Parametry** to ustawienia w `config/servos.yaml`: kanał, środek, granice i kierunek każdego serwa. Kalibracja będzie polegała na zmianie tego pliku, a nie kodu.
+- **Plik launch** uruchamia węzeł razem z ustawieniami.
+
+`/joint_states` pokazuje kąt, który węzeł zadał. MG996R nie mówi, gdzie naprawdę jest, więc nie jest to pomiar.
+
+## Zabezpieczenia
+
+- Domyślnie działa tryb na sucho (`dry_run`): węzeł nic nie wysyła do płytki.
+- Po starcie serwa są wyłączone, dopóki nie wywołasz `/enable_servos`.
+- Ruch jest powolny (`max_speed_rad_s`), a kąt nigdy nie przekracza `min_us` i `max_us`.
+- Po Ctrl+C, wyłączeniu usługą albo błędzie I2C węzeł wyłącza sygnał. Jeśli płytka nie odpowiada, odłącz zasilanie serw.
+
+**Uwaga:** w chwili włączenia serwo skacze na środek z pełną prędkością, bo węzeł nie wie, gdzie ono stoi. Ograniczenie prędkości działa dopiero później. Bez sygnału serwo przestaje trzymać pozycję, więc stojący pies opadnie.
+
+## Budowanie
+
+```bash
+sudo apt install -y python3-smbus2 i2c-tools
+cd ros2_ws
+colcon build --symlink-install
+source install/setup.bash
+```
+
+`colcon` buduje pakiety, a `source` mówi terminalowi, gdzie je znaleźć. `source` powtarzasz w każdym nowym terminalu.
+
+## Próba na sucho, bez ruchu
+
+Terminal 1:
+
+```bash
+ros2 launch spotmicro_servo servo.launch.py
+```
+
+Terminal 2:
+
+```bash
+ros2 service call /enable_servos std_srvs/srv/SetBool "{data: true}"
+ros2 topic pub --once /joint_commands sensor_msgs/msg/JointState "{name: [test_servo], position: [0.2]}"
+ros2 topic echo --once /joint_states
+```
+
+W `position` powinno być około 0.2. To kąt w radianach, czyli mniej więcej 11 stopni.
+
+## Próba z prawdziwym serwem
+
+Podłącz jedno serwo zdjęte z nogi według [tabeli połączeń](../../../README.md#test-jednego-serwa-mg996r). Potem uruchom węzeł ze sprzętem i użyj tych samych poleceń co wyżej:
+
+```bash
+ros2 launch spotmicro_servo servo.launch.py dry_run:=false
+```
+
+Wyłączenie serwa:
+
+```bash
+ros2 service call /enable_servos std_srvs/srv/SetBool "{data: false}"
+```
+
+Przy błędzie `Permission denied` dodaj się do grupy `i2c` poleceniem `sudo usermod -aG i2c $USER` i zaloguj się ponownie.
+
+## Testy bez sprzętu
+
+```bash
+cd ros2_ws/src/spotmicro_servo
+python3 -m pytest test
+```

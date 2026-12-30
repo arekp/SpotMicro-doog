@@ -103,6 +103,10 @@ sudo python3 tools/servo_test.py --channel 0     # mały ruch: środek ±200 us
 
 Testy programu bez sprzętu: `python3 -m unittest discover tests`
 
+## Pakiety ROS 2
+
+- [spotmicro_servo](ros2_ws/src/spotmicro_servo/README.md): sterownik serw na PCA9685, z wyjaśnieniem podstaw ROS 2
+
 # Przydatne linki do nauki 
 - Odczyt czujnika ultradźwiękowego na Raspberry Pi przy użyciu ROS2, wyświetlanie danych w oknie GUI [https://samueladesola.medium.com/read-ultrasonic-sensor-on-raspberry-pi-using-ros2-display-the-data-on-a-qt-gui-window-48099271720c](https://samueladesola.medium.com/read-ultrasonic-sensor-on-raspberry-pi-using-ros2-display-the-data-on-a-qt-gui-window-48099271720c)
 - Koljeny przyklad wykorzystania https://novaspotmicro.com/

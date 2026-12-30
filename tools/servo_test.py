@@ -10,49 +10,16 @@ import argparse
 import signal
 import sys
 import time
+from pathlib import Path
 
-MODE1 = 0x00
-LED0_ON_L = 0x06
-ALL_LED_OFF_H = 0xFD
-PRESCALE = 0xFE
-
-MODE1_AUTO_INCREMENT = 0x20
-MODE1_SLEEP = 0x10
-FULL_OFF = 0x10
-
-OSCILLATOR_HZ = 25_000_000
-PWM_HZ = 50
-PERIOD_US = 1_000_000 / PWM_HZ
+# Wspólna obsługa płytki jest w pakiecie ROS 2, ale sama nie wymaga ROS 2.
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1] / "ros2_ws/src/spotmicro_servo"))
+from spotmicro_servo.pca9685 import PCA9685  # noqa: E402
 
 CENTER_US = 1500
 MAX_SPAN_US = 500  # 1000-2000 us: ostrożny zakres do pierwszych testów
 STEP_US = 10
-
-
-class PCA9685:
-    def __init__(self, bus, address=0x40):
-        self.bus = bus
-        self.address = address
-        self._write(ALL_LED_OFF_H, FULL_OFF)
-        # Częstotliwość można zmienić tylko w trybie uśpienia.
-        self._write(MODE1, MODE1_AUTO_INCREMENT | MODE1_SLEEP)
-        self._write(PRESCALE, round(OSCILLATOR_HZ / (4096 * PWM_HZ)) - 1)
-        self._write(MODE1, MODE1_AUTO_INCREMENT)
-        time.sleep(0.005)
-
-    def _write(self, register, value):
-        self.bus.write_byte_data(self.address, register, value)
-
-    def set_pulse_us(self, channel, pulse_us):
-        ticks = round(pulse_us * 4096 / PERIOD_US)
-        self.bus.write_i2c_block_data(
-            self.address,
-            LED0_ON_L + 4 * channel,
-            [0, 0, ticks & 0xFF, ticks >> 8],
-        )
-
-    def off(self, channel):
-        self._write(LED0_ON_L + 4 * channel + 3, FULL_OFF)
 
 
 def sweep(span_us):

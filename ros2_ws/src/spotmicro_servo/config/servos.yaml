@@ -1,0 +1,17 @@
+# Ustawienia serw. Na razie jedno serwo testowe na kanale 0.
+# Pozostałe dopiszemy podczas kalibracji.
+# Liczby ułamkowe pisz z kropką: 1500.0, nie 1500, inaczej węzeł nie wystartuje.
+servo_node:
+  ros__parameters:
+    i2c_bus: 1
+    i2c_address: 0x40
+    max_speed_rad_s: 0.5      # ok. 30 stopni na sekundę
+
+    joint_names: [test_servo]
+    test_servo:
+      channel: 0
+      center_us: 1500.0       # impuls dla kąta 0
+      min_us: 1300.0          # granice, których węzeł nigdy nie przekroczy
+      max_us: 1700.0
+      direction: 1            # -1 odwraca kierunek ruchu
+      us_per_rad: 636.6       # założenie: 2000 us na 180 stopni, do zmierzenia
