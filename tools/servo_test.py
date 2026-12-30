@@ -20,6 +20,7 @@ from spotmicro_servo.pca9685 import PCA9685  # noqa: E402
 CENTER_US = 1500
 MAX_SPAN_US = 500  # 1000-2000 us: ostrożny zakres do pierwszych testów
 STEP_US = 10
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 def sweep(span_us):
@@ -41,6 +42,9 @@ def run(driver, channel, span_us, delay_s):
             time.sleep(delay_s)
         time.sleep(0.5)
     finally:
+        # Kolejne Ctrl+C nie może przerwać wyłączania sygnału.
+        for signum in STOP_SIGNALS:
+            signal.signal(signum, signal.SIG_IGN)
         driver.off(channel)
 
 
@@ -65,7 +69,9 @@ def main():
     args = parse_args()
     from smbus2 import SMBus
 
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    # SIGHUP przychodzi po zerwaniu połączenia SSH.
+    for signum in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signum, lambda received, _frame: sys.exit(128 + received))
     try:
         with SMBus(args.bus) as bus:
             driver = PCA9685(bus, args.address)

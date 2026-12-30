@@ -1,10 +1,13 @@
 """Węzeł ROS 2, który zamienia kąty stawów na sygnały dla serw."""
 
 import math
+import os
+import signal
 
 import rclpy
-from rclpy.executors import ExternalShutdownException
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
 from std_srvs.srv import SetBool
 
@@ -146,13 +149,22 @@ class ServoNode(Node):
 
 
 def main():
-    rclpy.init()
+    # Sygnał zatrzymania tylko ustawia flagę. Nie przerywa kodu w dowolnym miejscu,
+    # więc nawet kilka sygnałów naraz nie zatrzyma wyłączania serw w połowie.
+    stop_signals = []
+    for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signum, lambda received, _frame: stop_signals.append(received))
+    parent_pid = os.getppid()
+
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = None
     try:
         node = ServoNode()
-        rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
+        executor = SingleThreadedExecutor()
+        executor.add_node(node)
+        # Zmiana rodzica oznacza, że ros2 launch, ros2 run albo terminal zniknął.
+        while not stop_signals and os.getppid() == parent_pid:
+            executor.spin_once(timeout_sec=0.1)
     finally:
         if node is not None:
             node.destroy_node()

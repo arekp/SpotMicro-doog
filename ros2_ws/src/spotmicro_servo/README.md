@@ -23,7 +23,8 @@ Pierwszy pakiet ROS 2 naszego psa. Zamienia kąty stawów na sygnały dla serw M
 - Domyślnie działa tryb na sucho (`dry_run`): węzeł nic nie wysyła do płytki.
 - Po starcie serwa są wyłączone, dopóki nie wywołasz `/enable_servos`.
 - Ruch jest powolny (`max_speed_rad_s`), a kąt nigdy nie przekracza `min_us` i `max_us`.
-- Po Ctrl+C, wyłączeniu usługą albo błędzie I2C węzeł wyłącza sygnał. Jeśli płytka nie odpowiada, odłącz zasilanie serw.
+- Węzeł wyłącza sygnał po Ctrl+C, wyłączeniu usługą, zerwaniu połączenia SSH, błędzie I2C i wtedy, gdy zniknie program, który go uruchomił (`ros2 launch` albo `ros2 run`).
+- Tego zabezpieczenia nie ma, gdy węzeł zostanie zabity przez `kill -9` albo Pi się zawiesi. Płytka sama powtarza wtedy ostatni sygnał, więc **odłącz zasilanie serw**. To samo zrób, gdy płytka nie odpowiada.
 
 **Uwaga:** w chwili włączenia serwo skacze na środek z pełną prędkością, bo węzeł nie wie, gdzie ono stoi. Ograniczenie prędkości działa dopiero później. Bez sygnału serwo przestaje trzymać pozycję, więc stojący pies opadnie.
 
@@ -69,6 +70,15 @@ Wyłączenie serwa:
 ```bash
 ros2 service call /enable_servos std_srvs/srv/SetBool "{data: false}"
 ```
+
+Jeśli podejrzewasz, że węzeł został w tle, sprawdź to i zatrzymaj go:
+
+```bash
+pgrep -af spotmicro_servo/servo_node      # nic nie wypisze, gdy węzeł nie działa
+pkill -TERM -f spotmicro_servo/servo_node # wyłącza serwa i kończy węzeł
+```
+
+Nie używaj `kill -9`, bo wtedy serwa zostaną włączone.
 
 Przy błędzie `Permission denied` dodaj się do grupy `i2c` poleceniem `sudo usermod -aG i2c $USER` i zaloguj się ponownie.
 
