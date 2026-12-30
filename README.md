@@ -76,6 +76,33 @@ schemat polaczen: https://gitlab.com/public-open-source/spotmicroai/electronics
 Filmy: https://www.youtube.com/playlist?list=PLp5v7U2tXHs3BYfe93GZwuUZLGsisapic
 
 
+## Test jednego serwa (MG996R)
+
+Połączenia sterownika PCA9685, wykonywane przy wyłączonym zasilaniu:
+
+| PCA9685 | Dokąd |
+| --- | --- |
+| VCC | Raspberry Pi pin 1 (3,3 V) |
+| SDA | Raspberry Pi pin 3 (GPIO2) |
+| SCL | Raspberry Pi pin 5 (GPIO3) |
+| GND | Raspberry Pi pin 6 (GND) |
+| zielony zacisk V+ | plus osobnego zasilacza 5-6 V, min. 3 A |
+| zielony zacisk GND | minus tego samego zasilacza |
+
+Serwo wpinamy w kanał 0: brązowy przewód do GND, czerwony do V+, pomarańczowy do PWM.
+Nie łączymy V+ z pinami Raspberry Pi. Zasilacz 3 A wystarcza na test jednego serwa, nie na całego psa.
+
+**Uwaga:** po starcie serwo od razu skacze na środek z pełną prędkością. Do pierwszego testu użyj serwa
+odłączonego od nogi albo zdejmij orczyk.
+
+```bash
+sudo apt install -y i2c-tools python3-smbus2
+sudo i2cdetect -y 1                              # powinno pokazać adres 40
+sudo python3 tools/servo_test.py --channel 0     # mały ruch: środek ±200 us
+```
+
+Testy programu bez sprzętu: `python3 -m unittest discover tests`
+
 # Przydatne linki do nauki 
 - Odczyt czujnika ultradźwiękowego na Raspberry Pi przy użyciu ROS2, wyświetlanie danych w oknie GUI [https://samueladesola.medium.com/read-ultrasonic-sensor-on-raspberry-pi-using-ros2-display-the-data-on-a-qt-gui-window-48099271720c](https://samueladesola.medium.com/read-ultrasonic-sensor-on-raspberry-pi-using-ros2-display-the-data-on-a-qt-gui-window-48099271720c)
 - Koljeny przyklad wykorzystania https://novaspotmicro.com/
