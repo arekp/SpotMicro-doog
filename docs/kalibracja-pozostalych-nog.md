@@ -4,6 +4,8 @@ Plan, jeszcze niewykonany. Cel: mniej przepinania, mniej ustawiania laptopa i je
 
 Skróty: PP = prawa przednia (gotowa), LP = lewa przednia, PT = prawa tylna, LT = lewa tylna.
 
+**Model:** [SpotMicro, Deok-yeon Kim](https://www.thingiverse.com/thing:3445283), wersja z serwami MG996R. Ten model ma osobne części dla innych serw: pliki `_cls` są do CLS6336HV, a `_mg` do MG995 i MG996R. Pliki bez dopisku pasują do obu. Przy dodruku wybieraj `_mg`.
+
 ## 1. Kanały
 
 Płytka ma cztery grupy po cztery wtyczki, więc każda noga dostaje swoją grupę. Ostatnia wtyczka w grupie zostaje pusta i trudniej się pomylić.
@@ -109,6 +111,32 @@ Kąt kolana wynika z odległości D między kropką uda i kropką stopy. Dla uda
 - **Przy prostej nodze** D prawie się nie zmienia. Tam sprawdzamy, czy trzy kropki leżą na jednej linii: 1 stopień to ok. 1 mm odchylenia kolana.
 - **Ekierka na zdjęciu** pokazuje, czy obraz nie jest przekrzywiony: jej kąt musi wyjść 90 stopni, z błędem do 1 stopnia.
 - **Udo** porównujemy z nitką z ciężarkiem. Korpus musi stać poziomo.
+
+### Szablon 45° jako wspólny wzorzec kolana
+
+Żółty szablon „Femur / Tibia / 45°” to [Nova Spotmicro leg Calibration tool](https://www.printables.com/model/182239-nova-spotmicro-leg-calibration-tool). Według autora służy do ustawienia 45 stopni obu części nogi i powinien pasować także do oryginalnego SpotMicro, czyli naszego. Rozumiemy to tak: udo i goleń są po 45 stopni od pionu, więc kolano jest zgięte o ok. 90 stopni. Autor tego nie potwierdził.
+
+**Nie wpisuj 90 stopni jako wyniku.** Szablon opiera się o obudowy, a my liczymy kąt między osiami. Za to w każdej nodze ustawia prawie ten sam kąt, więc dobrze wyrównuje nogi między sobą.
+
+**Raz, na prawej przedniej nodze, 6 V wyłączone:**
+
+1. Ustaw nogę ręką w szablonie, bez dociskania. Obie krawędzie mają przylegać do obudów.
+2. Zrób zdjęcie z trzema kropkami i ekierką i policz kąt między osiami. To jest **kąt szablonu**.
+3. Powtórz całość trzy razy, za każdym razem zakładając szablon od nowa. Jeśli wyniki różnią się o więcej niż 2 stopnie, szablon nie nadaje się na wzorzec.
+
+Ten sam kąt szablonu przyjmujemy potem dla każdej nogi.
+
+**Na każdej nodze:**
+
+1. **6 V wyłączone:** ustaw nogę w szablonie i zrób zdjęcie. To jest wzór dla tej nogi. Wyjmij szablon i nie ruszaj kamery.
+2. **6 V włączone, ręce z dala:** doprowadź kolano w pobliże tej pozycji i zrób zdjęcie podczas trzymania.
+3. Porównaj kąt z kropek na obu zdjęciach i popraw o 10-20 us. Powtarzaj, aż różnica spadnie poniżej 1-2 stopni.
+4. Zapisz impuls razem ze zmierzonym kątem szablonu.
+
+- **Szablon zakładamy tylko przy wyłączonym 6 V.** Zostawiony w nodze zablokowałby serwo.
+- **Nie mierzymy szczeliny po wyłączeniu sygnału.** Serwo przestaje wtedy trzymać i goleń może opaść, więc szablon pokazałby inną pozycję niż ta, którą dało serwo. Dlatego porównujemy zdjęcia.
+- Jeśli kąt szablonu jest większy niż 85 stopni albo leży poza zapisaną granicą kolana, nie dojeżdżaj do niego na siłę. Użyj wtedy metody z kropkami przy ok. 80 stopniach.
+- Szablon daje jeden punkt. Drugi, przy prawie prostej nodze, nadal mierzymy z kropek.
 
 ### Prawe przednie kolano trzeba zmierzyć jeszcze raz
 
