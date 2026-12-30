@@ -1,9 +1,16 @@
 # SpotMicro-doog
-## 3D print model
-Model 3d print dodruku [https://www.thingiverse.com/thing:3445283](model 3D print)
-instalacja raspery pi 4 
-ubuntu 22.04 server
+
+## Model 3D
+
+Model do druku: https://www.thingiverse.com/thing:3445283
+
+## Instalacja Raspberry Pi 4
+
+System: Ubuntu Server 24.04 LTS (64-bit).
+
 ### Dodanie swap
+
+```bash
 # 1. Tworzenie pliku (2GB)
 sudo fallocate -l 2G /swapfile
 
@@ -21,15 +28,48 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 # 6. Weryfikacja
 free -h
+```
 
-# Instalacja ROS2 
-na podstawie strony: https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html
-w raperypi 4 instalujemy tylko
-sudo apt install ros-humble-ros-base
+## Instalacja ROS 2 Jazzy
 
-na linux instalujemy
-sudo apt install ros-humble-desktop
+Na podstawie strony: https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html
+
+Na Raspberry Pi i na komputerze instalujemy tę samą wersję ROS 2.
+
+### 1. Repozytorium ROS 2 (Raspberry Pi i komputer)
+
+```bash
+sudo apt update
+sudo apt install -y software-properties-common curl
+sudo add-apt-repository universe
+
+export ROS_APT_SOURCE_VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/ros-infrastructure/ros-apt-source/releases/latest | awk -F/ '{print $NF}')
+curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb"
+sudo dpkg -i /tmp/ros2-apt-source.deb
+
+sudo apt update
+sudo apt upgrade
+```
+
+### 2. Pakiety na Raspberry Pi
+
+```bash
+sudo apt install ros-jazzy-ros-base
+```
+
+### 3. Pakiety na komputerze z Ubuntu 24.04
+
+```bash
+sudo apt install ros-jazzy-desktop
 sudo apt install ros-dev-tools
+```
+
+### 4. Włączenie środowiska ROS 2 w każdym nowym terminalu
+
+```bash
+echo 'source /opt/ros/jazzy/setup.bash' >> ~/.bashrc
+source ~/.bashrc
+```
 
 ## Podpiecia elektronika
 schemat polaczen: https://gitlab.com/public-open-source/spotmicroai/electronics
